@@ -93,3 +93,45 @@ parity with dbt selection matters, use dbt itself.
   metrics, semantic models, saved queries, and unit tests are not compared.
 - Targets manifest schema **v12**; v10/v11 are best-effort; other versions warn
   and proceed.
+
+## Fidelity & versioning reference
+
+**Keep this section current whenever the comparison logic changes.**
+
+### Manifest version this tool was built against
+
+- **dbt manifest schema:** **v12** (dbt-core 1.10 - 1.12+). Best-effort for
+  v10/v11 (see `SUPPORTED_SCHEMA_VERSIONS` in `src/dbt_state_diff/loader.py`).
+- **dbt comparison logic mirrored:** verified against **dbt-core `1.9.latest`**
+  (the `same_*` semantics have been stable across the v12-era lines).
+  - Node selection: `core/dbt/graph/selector_methods.py` (`StateSelectorMethod`)
+  - Per-node comparison: `core/dbt/contracts/graph/nodes.py`
+    (`same_body`, `same_config`, `same_persisted_description`, `same_fqn`,
+    `same_database_representation`)
+- **When you change the comparison logic, update this block** to state the dbt
+  version / manifest schema you re-validated against.
+
+### Where the ignored config keys are defined (fetch dynamically if stale)
+
+`same_config` (`src/dbt_state_diff/compare.py`, constant `_CONFIG_EXCLUDE`)
+ignores the config fields dbt marks `CompareBehavior.Exclude`. As currently
+reflected in this tool that set is: `database`, `schema`, `alias`, `tags`,
+`group` (`database`/`schema`/`alias` are compared instead by the `relation`
+dimension).
+
+This set is **defined in dbt, not here**, and can change between dbt versions.
+An agent should re-fetch the source of truth rather than trust this list if
+parity matters:
+
+- **Field definitions (the Exclude markers):** dbt-core
+  `core/dbt/artifacts/resources/v1/config.py` - look for `NodeConfig` (and its
+  base config classes) fields whose metadata is `CompareBehavior.Exclude.meta()`
+  or `metas(..., CompareBehavior.Exclude)`.
+  https://github.com/dbt-labs/dbt-core/blob/main/core/dbt/artifacts/resources/v1/config.py
+- **Comparison machinery:** dbt-common
+  `dbt_common/contracts/config/base.py` - `BaseConfig.same_contents` iterates
+  fields and calls `CompareBehavior.should_include(fld)` to decide what counts.
+  https://github.com/dbt-labs/dbt-common/blob/main/dbt_common/contracts/config/base.py
+
+If the Exclude set has changed upstream, update `_CONFIG_EXCLUDE` in
+`src/dbt_state_diff/compare.py` (and this section) to match.
