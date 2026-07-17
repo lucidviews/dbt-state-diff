@@ -11,28 +11,18 @@ field-level detail.
 
 ## Install
 
-Install the CLI straight from GitHub. `pipx` is recommended so the
-`dbt-state-diff` console script is available on your PATH in its own isolated
-environment:
+Install the CLI from GitHub using whichever tool you prefer:
 
 ```bash
+# pipx (isolated environment, command on your PATH)
 pipx install git+https://github.com/lucidviews/dbt-state-diff.git
-```
 
-Alternatives:
-
-```bash
-# uv
+# uv (isolated environment, command on your PATH)
 uv tool install git+https://github.com/lucidviews/dbt-state-diff.git
 
-# plain pip (into the current environment)
+# pip (into the current environment)
 pip install git+https://github.com/lucidviews/dbt-state-diff.git
 ```
-
-Pin to a specific release or commit by appending it, e.g.
-`git+https://github.com/lucidviews/dbt-state-diff.git@v0.1.0`.
-
-All of these provide the `dbt-state-diff` console script.
 
 ### From source (development)
 
