@@ -1,5 +1,7 @@
 import json
 
+import pytest
+
 from dbt_state_diff import cli
 from tests.helpers import make_node
 
@@ -40,6 +42,23 @@ def test_cli_missing_file_exit_2(tmp_path, capsys):
     err = capsys.readouterr().err
     assert code == 2
     assert "not found" in err.lower()
+
+
+def test_cli_requires_current(tmp_path):
+    # both manifests are required; omitting --current is a usage error (argparse exits 2)
+    prev = tmp_path / "prev.json"
+    _write_manifest(prev, {})
+    with pytest.raises(SystemExit) as exc:
+        cli.main(["--state", str(prev)])
+    assert exc.value.code == 2
+
+
+def test_cli_requires_state(tmp_path):
+    curr = tmp_path / "curr.json"
+    _write_manifest(curr, {})
+    with pytest.raises(SystemExit) as exc:
+        cli.main(["--current", str(curr)])
+    assert exc.value.code == 2
 
 
 def test_cli_json_format(tmp_path, capsys):

@@ -14,7 +14,7 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--state", required=True, help="Path to the PREVIOUS manifest.json")
     parser.add_argument(
-        "--current", default="target/manifest.json", help="Path to the current manifest.json"
+        "--current", required=True, help="Path to the current manifest.json"
     )
     parser.add_argument(
         "--select",

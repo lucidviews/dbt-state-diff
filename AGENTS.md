@@ -19,13 +19,15 @@ orchestrating from a shell or another language.
 ## CLI
 
 ```
-dbt-state-diff --state PREV_MANIFEST [--current target/manifest.json]
+dbt-state-diff --state PREV_MANIFEST --current CURRENT_MANIFEST
                [--select modified|new|removed]  # repeatable; default all
                [--format text|markdown|json]     # default text
 ```
 
-- `--state` points at the PREVIOUS manifest (mirrors dbt's `--state`).
-- `--current` defaults to `target/manifest.json`.
+- `--state` points at the PREVIOUS manifest (mirrors dbt's `--state`). Required.
+- `--current` points at the current manifest. Required.
+- Both manifests must be passed explicitly; there is no default path. Omitting
+  either is a usage error (exit code 2).
 
 ### Exit codes (branch on these; do not parse text)
 

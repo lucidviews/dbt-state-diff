@@ -11,43 +11,58 @@ field-level detail.
 
 ## Install
 
+Install the CLI straight from GitHub. `pipx` is recommended so the
+`dbt-state-diff` console script is available on your PATH in its own isolated
+environment:
+
 ```bash
-pip install -e .        # from the repo root
-# or, for development:
-pip install -e ".[dev]"
+pipx install git+https://github.com/lucidviews/dbt-state-diff.git
 ```
 
-This provides the `dbt-state-diff` console script.
+Alternatives:
+
+```bash
+# uv
+uv tool install git+https://github.com/lucidviews/dbt-state-diff.git
+
+# plain pip (into the current environment)
+pip install git+https://github.com/lucidviews/dbt-state-diff.git
+```
+
+Pin to a specific release or commit by appending it, e.g.
+`git+https://github.com/lucidviews/dbt-state-diff.git@v0.1.0`.
+
+All of these provide the `dbt-state-diff` console script.
+
+### From source (development)
+
+```bash
+git clone https://github.com/lucidviews/dbt-state-diff.git
+cd dbt-state-diff
+pip install -e ".[dev]"
+python -m pytest -q
+```
 
 ## Usage
 
 ```bash
-dbt-state-diff --state PREV_MANIFEST [--current target/manifest.json] \
+dbt-state-diff --state PREV_MANIFEST --current CURRENT_MANIFEST \
                [--select modified|new|removed] \
                [--format text|markdown|json]
 ```
 
-- `--state` points at the **previous** manifest (mirrors dbt's `--state`).
-- `--current` defaults to `target/manifest.json`.
+- `--state` points at the **previous** manifest (mirrors dbt's `--state`). Required.
+- `--current` points at the **current** manifest. Required.
 - `--select` restricts which buckets are shown (repeatable; default all).
 - `--format` is `text` (default), `markdown`, or `json`.
+
+Both manifests must be supplied explicitly; there is no default path.
 
 ### Exit codes
 
 - `0` - ran successfully, no differences.
 - `1` - ran successfully, differences found.
 - `2` - usage/input error (missing file, invalid JSON, bad args).
-
-### Python API
-
-```python
-from dbt_state_diff import compare_manifests
-
-result = compare_manifests("target/manifest.json", "prev/manifest.json")
-for nd in result.modified:
-    print(nd.unique_id, list(nd.changed_dimensions))  # e.g. ['body', 'config']
-print(result.summary)  # {"modified": ..., "new": ..., "removed": ...}
-```
 
 ## What it compares
 
@@ -67,17 +82,11 @@ Scope is **models, seeds, snapshots, and tests only.**
 
 ### Known differences from real dbt (non-goals)
 
-- No macro-propagation modified (a model flagged because an upstream macro's SQL
-  changed).
 - No `state:modified.contract`.
 - Sources, exposures, metrics, semantic models, saved queries, and unit tests
   are not compared.
 
-When exact parity with dbt selection matters, use dbt itself.
-
 ## Fidelity & versioning reference
-
-**Keep this section current whenever the comparison logic changes.**
 
 ### Manifest version this tool was built against
 
@@ -89,40 +98,10 @@ When exact parity with dbt selection matters, use dbt itself.
   - Per-node comparison: `core/dbt/contracts/graph/nodes.py`
     (`same_body`, `same_config`, `same_persisted_description`, `same_fqn`,
     `same_database_representation`)
-- **When you change the comparison logic, update this block** to state the dbt
-  version / manifest schema you re-validated against.
+- Relevant definitions in the dbt Core repo
+  - <https://github.com/dbt-labs/dbt-core/blob/main/core/dbt/artifacts/resources/v1/config.py>
+  - <https://github.com/dbt-labs/dbt-common/blob/main/dbt_common/contracts/config/base.py>
 
-### Where the ignored config keys are defined (fetch dynamically if stale)
+## Agents
 
-`same_config` (`src/dbt_state_diff/compare.py`, constant `_CONFIG_EXCLUDE`)
-ignores the config fields dbt marks `CompareBehavior.Exclude`. As currently
-reflected in this tool that set is: `database`, `schema`, `alias`, `tags`,
-`group` (`database`/`schema`/`alias` are compared instead by the `relation`
-dimension).
-
-This set is **defined in dbt, not here**, and can change between dbt versions.
-Re-fetch the source of truth rather than trusting the list above if parity
-matters:
-
-- **Field definitions (the Exclude markers):** dbt-core
-  `core/dbt/artifacts/resources/v1/config.py` - `NodeConfig` (and base config
-  classes) fields whose metadata is `CompareBehavior.Exclude.meta()` or
-  `metas(..., CompareBehavior.Exclude)`.
-  <https://github.com/dbt-labs/dbt-core/blob/main/core/dbt/artifacts/resources/v1/config.py>
-- **Comparison machinery:** dbt-common `dbt_common/contracts/config/base.py` -
-  `BaseConfig.same_contents` iterates fields and calls
-  `CompareBehavior.should_include(fld)` to decide what counts.
-  <https://github.com/dbt-labs/dbt-common/blob/main/dbt_common/contracts/config/base.py>
-
-If the Exclude set has changed upstream, update `_CONFIG_EXCLUDE` in
-`src/dbt_state_diff/compare.py` (and this section) to match.
-
-## Development
-
-```bash
-pip install -e ".[dev]"
-python -m pytest -q
-```
-
-See `AGENTS.md` for the agent-facing usage contract, and `docs/superpowers/`
-for the design spec and implementation plan.
+See `AGENTS.md` for the agent-facing usage contract.
