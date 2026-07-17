@@ -62,3 +62,18 @@ def test_cli_unsupported_version_warns(tmp_path, capsys):
     cli.main(["--state", str(prev), "--current", str(curr)])
     err = capsys.readouterr().err
     assert "schema version" in err.lower()
+
+
+def test_cli_select_scopes_summary_and_exit(tmp_path, capsys):
+    # modified node, no new nodes; --select new => nothing in scope => exit 0, zero summary
+    prev = tmp_path / "prev.json"
+    curr = tmp_path / "curr.json"
+    _write_manifest(prev, {"model.p.a": make_node(raw_code="1")})
+    _write_manifest(curr, {"model.p.a": make_node(raw_code="2")})
+    code = cli.main(["--state", str(prev), "--current", str(curr), "--select", "new", "--format", "json"])
+    out = capsys.readouterr().out
+    parsed = json.loads(out)
+    assert code == 0
+    assert parsed["summary"] == {"modified": 0, "new": 0, "removed": 0}
+    assert parsed["modified"] == []
+    assert parsed["new"] == []

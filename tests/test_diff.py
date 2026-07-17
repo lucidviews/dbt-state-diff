@@ -45,6 +45,8 @@ def test_diff_removed_node():
 
 
 def test_diff_disabled_node_counts_as_removed():
+    # A node moved to the current manifest's `disabled` map is absent from
+    # relevant_nodes (which reads only `nodes`), so it is reported as removed.
     prev = _manifest({"model.p.a": make_node()})
     curr = _manifest({}, disabled={"model.p.a": [make_node()]})
     result = diff.diff_manifests(curr, prev)
@@ -63,6 +65,8 @@ def test_diff_results_sorted_and_summary():
     assert [n.unique_id for n in result.modified] == ["model.p.b"]
     assert result.summary == {"modified": 1, "new": 1, "removed": 1}
     assert result.current_schema_version == 12
+    assert result.previous_schema_version == 12
+    assert result.has_changes is True
 
 
 def test_compare_manifests_reads_files(tmp_path):

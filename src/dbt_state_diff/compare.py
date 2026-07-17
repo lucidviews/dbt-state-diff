@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from typing import Callable, Dict
 
 
 @dataclass
@@ -20,10 +21,19 @@ def same_body(old: dict, new: dict) -> DimensionChange:
     return DimensionChange(o != n, {"old": o, "new": n})
 
 
+# Fields dbt's config comparison marks CompareBehavior.Exclude, so they do NOT
+# count toward same_config. database/schema/alias are compared separately by
+# same_database_representation. Verified against dbt-core config.py; this set is
+# dbt-version-dependent.
+_CONFIG_EXCLUDE = {"database", "schema", "alias", "tags", "group"}
+
+
 def same_config(old: dict, new: dict) -> DimensionChange:
     oc, nc = _unrendered_config(old), _unrendered_config(new)
     changes = {}
     for key in sorted(set(oc) | set(nc)):
+        if key in _CONFIG_EXCLUDE:
+            continue
         if oc.get(key) != nc.get(key):
             changes[key] = {"old": oc.get(key), "new": nc.get(key)}
     return DimensionChange(bool(changes), {"changes": changes})
@@ -64,7 +74,7 @@ def same_persisted_description(old: dict, new: dict) -> DimensionChange:
     return DimensionChange(bool(changes), {"changes": changes})
 
 
-DIMENSIONS = {
+DIMENSIONS: Dict[str, Callable[[dict, dict], DimensionChange]] = {
     "body": same_body,
     "config": same_config,
     "persisted_description": same_persisted_description,

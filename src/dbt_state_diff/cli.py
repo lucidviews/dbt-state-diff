@@ -62,7 +62,13 @@ def main(argv: Optional[List[str]] = None) -> int:
     else:
         print(render_text(result, select))
 
-    return 1 if result.has_changes else 0
+    buckets = select if select is not None else {"modified", "new", "removed"}
+    changed = bool(
+        ("modified" in buckets and result.modified)
+        or ("new" in buckets and result.new)
+        or ("removed" in buckets and result.removed)
+    )
+    return 1 if changed else 0
 
 
 if __name__ == "__main__":

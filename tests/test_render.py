@@ -58,3 +58,17 @@ def test_render_json_is_valid_json():
     out = render.render_json(_result())
     parsed = json.loads(out)
     assert parsed["schema_version"] == 1
+
+
+def test_to_json_dict_select_filters_and_summary_consistent():
+    d = render.to_json_dict(_result(), select={"new"})
+    assert d["modified"] == []
+    assert d["new"] == ["model.p.new"]
+    assert d["summary"] == {"modified": 0, "new": 1, "removed": 0}
+
+
+def test_render_markdown_select_filters_buckets():
+    out = render.render_markdown(_result(), select={"new"})
+    assert "New" in out
+    assert "Modified" not in out
+    assert "Removed" not in out

@@ -117,18 +117,20 @@ def _node_to_dict(nd: NodeDiff) -> dict:
 
 def to_json_dict(result: DiffResult, select: Optional[Set[str]] = None) -> dict:
     buckets = _buckets(select)
-    out = {
+    modified = [_node_to_dict(nd) for nd in result.modified] if "modified" in buckets else []
+    new = list(result.new) if "new" in buckets else []
+    removed = list(result.removed) if "removed" in buckets else []
+    return {
         "schema_version": 1,
-        "summary": result.summary,
+        "summary": {"modified": len(modified), "new": len(new), "removed": len(removed)},
         "manifest_schema_version": {
             "current": result.current_schema_version,
             "previous": result.previous_schema_version,
         },
+        "modified": modified,
+        "new": new,
+        "removed": removed,
     }
-    out["modified"] = [_node_to_dict(nd) for nd in result.modified] if "modified" in buckets else []
-    out["new"] = list(result.new) if "new" in buckets else []
-    out["removed"] = list(result.removed) if "removed" in buckets else []
-    return out
 
 
 def render_json(result: DiffResult, select: Optional[Set[str]] = None) -> str:

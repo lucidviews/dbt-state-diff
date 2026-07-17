@@ -84,3 +84,26 @@ def test_compare_node_returns_all_dimensions():
     assert set(dims) == {"body", "config", "persisted_description", "fqn", "relation"}
     assert dims["body"].changed is True
     assert dims["config"].changed is False
+
+
+def test_same_config_ignores_excluded_fields():
+    # tags-only and group-only changes must NOT be reported by same_config
+    for field, a, b in [("tags", ["x"], ["y"]), ("group", "g1", "g2")]:
+        old = make_node(unrendered_config={"materialized": "view", field: a})
+        new = make_node(unrendered_config={"materialized": "view", field: b})
+        assert compare.same_config(old, new).changed is False, field
+
+
+def test_same_config_excludes_relation_keys():
+    # database/schema/alias belong to same_database_representation, not same_config
+    old = make_node(unrendered_config={"schema": "staging"})
+    new = make_node(unrendered_config={"schema": "marts"})
+    assert compare.same_config(old, new).changed is False
+
+
+def test_same_config_detects_added_and_removed_keys():
+    old = make_node(unrendered_config={"materialized": "view"})
+    new = make_node(unrendered_config={"materialized": "view", "tags_note": "x"})
+    result = compare.same_config(old, new)
+    assert result.changed is True
+    assert result.detail["changes"]["tags_note"] == {"old": None, "new": "x"}
